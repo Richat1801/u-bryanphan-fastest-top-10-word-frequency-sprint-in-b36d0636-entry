@@ -85,14 +85,17 @@ while (i < n) {
   }
   const len = i - start;
 
-  let j = Math.imul(h, 2654435761) >>> shift;
+  // Probe by slot base directly (base = slot*4): stepping to the next
+  // slot is base += 4 with one wrap check, no multiply per probe.
+  let base = (Math.imul(h, 2654435761) >>> shift) * 4;
+  let tabEnd = cap * 4;
   for (;;) {
-    const base = j * 4;
     const stored = tab[base];
     if (stored === 0) {
       if (slots.length * 10 >= cap * 7) {
         grow();
-        j = Math.imul(h, 2654435761) >>> shift;
+        tabEnd = cap * 4;
+        base = (Math.imul(h, 2654435761) >>> shift) * 4;
         continue;
       }
       tab[base] = start + 1;
@@ -116,7 +119,8 @@ while (i < n) {
         break;
       }
     }
-    j = (j + 1) & mask;
+    base += 4;
+    if (base === tabEnd) base = 0;
   }
 }
 
